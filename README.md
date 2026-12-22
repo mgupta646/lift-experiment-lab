@@ -4,6 +4,10 @@
 
 **An experiment review for a team deciding whether to ship guided onboarding.** Start with the guided setup scenario and switch to retention drops. Higher activation alone cannot clear the release rule.
 
+## Working with your data
+
+Load daily or cohort totals as two CSV rows with header variant,users,activated,retained and variants A then B. Use unique randomized users. The tool rejects arms with fewer than ten outcomes or nonoutcomes. Ensure independent assignment and a completed seven day window. The SQL inspector applies only to simulation mode.
+
 ## Method
 
 A seeded TypeScript generator produces 12,000 synthetic assignments and deliberately duplicated activation events. SQLite runs in WebAssembly. A left join retains users without events. A user level MAX collapses repeated actions before aggregation. The denominator is every assigned user, including those who never opened setup.

@@ -253,3 +253,61 @@ footer {
     flex-wrap: wrap;
   }
 }
+
+:root {
+  --accent: #175848;
+}
+body {
+  background: white;
+  color: #212b25;
+}
+main {
+  max-width: 1100px;
+}
+h1 {
+  font: normal clamp(36px, 6vw, 70px) Georgia;
+  margin: 30px 0;
+}
+nav {
+  border-bottom: 3px solid #23362b;
+}
+.stats {
+  background: #f1f5ee;
+  color: #193d29;
+  border-radius: 0;
+  border-block: 1px solid #abc1a9;
+}
+.stats small {
+  color: #27533e;
+}
+.grid {
+  grid-template-columns: 1.7fr 1fr;
+  gap: 28px;
+}
+.grid section:last-child {
+  order: -1;
+}
+section {
+  padding: 15px 0;
+  border: none;
+}
+.bar i {
+  border-radius: 0;
+}
+.bar:nth-child(even) i {
+  background: #c38746;
+}
+h2 {
+  font: normal 28px Georgia;
+}
+article {
+  padding: 24px 0;
+}
+button {
+  border-radius: 2px;
+}
+@media (max-width: 780px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

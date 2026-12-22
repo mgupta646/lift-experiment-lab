@@ -6,10 +6,12 @@ import { Range, Stats, Bar, pct, Export } from "./ui";
 const sql = init({ locateFile: () => wasm });
 const pp = (v: number) => (100 * v).toFixed(2) + " pp";
 export default function App() {
+  const [custom, upload] = useState<Arm[]>(),
+    [warning, warn] = useState("");
   const [mode, set] = useState(0),
     [min, change] = useState(1),
     [tol, limit] = useState(1),
-    [arms, save] = useState<Arm[]>([]),
+    [simulation, save] = useState<Arm[]>([]),
     [error, fail] = useState(false);
   useEffect(() => {
     sql
@@ -28,6 +30,7 @@ export default function App() {
       })
       .catch(() => fail(true));
   }, [mode]);
+  const arms = custom ?? simulation;
   if (!arms.length)
     return (
       <p>
@@ -39,6 +42,49 @@ export default function App() {
   const result = evaluate(arms[0], arms[1], min / 100, tol / 100);
   return (
     <>
+      <details>
+        <summary>Analyze your own experiment CSV</summary>
+        <pre>
+          variant,users,activated,retained{"\n"}A,4000,1200,810{"\n"}
+          B,4000,1500,900
+        </pre>
+        <input
+          type="file"
+          accept=".csv"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            try {
+              if (f.size > 2048) throw Error();
+              const [header, ...rows] = (await f.text()).trim().split(/\r?\n/);
+              if (
+                header.trim() !== "variant,users,activated,retained" ||
+                rows.length !== 2
+              )
+                throw Error();
+              const values = rows.map((line, i) => {
+                const cols = line.split(",");
+                const [n, a, r] = cols.slice(1).map(Number);
+                if (
+                  cols.length !== 4 ||
+                  cols[0] !== ["A", "B"][i] ||
+                  ![n, a, r].every(Number.isSafeInteger) ||
+                  Math.min(a, r, n - a, n - r) < 10
+                )
+                  throw Error();
+                return { n, a, r };
+              });
+              upload(values);
+              warn("");
+            } catch {
+              warn(
+                "Invalid CSV. Match the sample and include at least 10 successes and failures per metric.",
+              );
+            }
+          }}
+        />
+        {warning}
+      </details>
       <Stats
         items={{
           Decision: result.decision,
@@ -52,9 +98,15 @@ export default function App() {
           <h2>Onboarding test</h2>
           <select
             aria-label="Scenario"
-            value={mode}
-            onChange={(e) => set(+e.target.value)}
+            value={custom ? -1 : mode}
+            onChange={(e) => {
+              upload(undefined);
+              set(+e.target.value);
+            }}
           >
+            <option value="-1" disabled>
+              Imported experiment
+            </option>
             {[
               "Guided setup",
               "Retention drops",
@@ -88,11 +140,18 @@ export default function App() {
             Ship only when both lower confidence bounds clear the thresholds.
             Audit allocation first if the absolute split z score exceeds 3.29.
           </p>
-          <Export name="decision" data={{ mode, min, tol, arms, result }} />
+          <Export
+            name="decision"
+            data={{ mode: custom ? "imported" : mode, min, tol, arms, result }}
+          />
         </section>
         <section>
-          <small>12,000 simulated assignments · SQLite</small>
-          <h2>Control vs guided setup</h2>
+          <small>
+            {custom
+              ? "Imported totals"
+              : "12,000 simulated assignments · SQLite"}
+          </small>
+          <h2>{custom ? "Control vs treatment" : "Control vs guided setup"}</h2>
           {[result.activation, result.retention].map((m, i) => (
             <article key={i}>
               <strong>{i ? "Day 7 retention" : "Activation"}</strong>
@@ -108,7 +167,7 @@ export default function App() {
             </article>
           ))}
           <details>
-            <summary>Inspect SQL</summary>
+            <summary>Inspect simulation SQL</summary>
             <pre>{query}</pre>
           </details>
         </section>
